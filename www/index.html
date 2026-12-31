@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>مكتبة علي - استوديو المعاملات</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --accent: #10b981;
+    --accent-hover: #059669;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --border: #334155;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 80px; }
+  header {
+    background: var(--card); padding: 14px 16px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10;
+  }
+  header h1 { font-size: 1.15rem; color: var(--accent); }
+  .tabs { display: flex; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 53px; z-index: 9; }
+  .tab {
+    flex: 1; padding: 12px; text-align: center; cursor: pointer; font-weight: 600;
+    color: var(--muted); border-bottom: 3px solid transparent; transition: 0.2s;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); background: rgba(16,185,129,0.08); }
+  .container { padding: 14px; max-width: 720px; margin: auto; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px; margin-bottom: 14px;
+  }
+  label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+  input[type="text"], select {
+    width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font-size: 0.95rem; margin-bottom: 10px;
+  }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    width: 100%; padding: 12px; border: none; border-radius: 8px; font-weight: 700;
+    font-size: 0.95rem; cursor: pointer; background: var(--accent); color: #fff; margin-top: 6px;
+  }
+  .btn:active { background: var(--accent-hover); }
+  .btn-secondary { background: #334155; }
+  .btn-danger { background: var(--danger); }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .filters { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+  .filter-btn {
+    padding: 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg);
+    color: var(--text); font-size: 0.82rem; cursor: pointer; text-align: center;
+  }
+  .filter-btn.active { border-color: var(--accent); background: rgba(16,185,129,0.2); color: var(--accent); }
+  canvas { width: 100%; max-height: 360px; object-fit: contain; background: #000; border-radius: 8px; margin-top: 10px; }
+  .crop-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; font-size: 0.8rem; }
+  .crop-controls input[type="range"] { width: 100%; }
+  .archive-item {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px; margin-bottom: 10px; display: flex; gap: 10px; align-items: center;
+  }
+  .archive-item img { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
+  .archive-info { flex: 1; }
+  .archive-info h4 { font-size: 0.95rem; margin-bottom: 4px; }
+  .archive-info p { font-size: 0.78rem; color: var(--muted); }
+  .empty { text-align: center; color: var(--muted); padding: 24px 0; font-size: 0.9rem; }
+  #printArea { display: none; }
+  @media print {
+    body * { visibility: hidden; }
+    #printArea, #printArea * { visibility: visible; }
+    #printArea { display: block; position: absolute; left: 0; top: 0; width: 100%; background: #fff; text-align: center; }
+    #printArea img { max-width: 100%; height: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>مكتبة علي • استوديو المعاملات</h1>
+  <span style="font-size:0.75rem;color:var(--muted);">بدون قفل</span>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('studio', this)">استوديو الصور والهويات</div>
+  <div class="tab" onclick="switchTab('archive', this)">الأرشيف والبحث</div>
+</div>
+
+<div class="container">
+  <div id="studio" class="panel active">
+    <div class="card">
+      <label>اسم الزبون / نوع المعاملة</label>
+      <input type="text" id="customerName" placeholder="مثال: أحمد علي - بطاقة وطنية">
+      <div class="grid-2">
+        <div>
+          <label>نوع القياس / الطباعة</label>
+          <select id="layoutMode">
+            <option value="A4">ورقة A4 (نسخ/معاملة)</option>
+            <option value="CR80">بطاقة هوية CR80 (8.5×5.4 سم)</option>
+            <option value="ID3x4">صورة معاملات (3×4 سم)</option>
+          </select>
+        </div>
+        <div>
+          <label>اختيار صورة / كاميرا</label>
+          <input type="file" id="fileInput" accept="image/*" style="display:none">
+          <button class="btn btn-secondary" style="margin-top:0;padding:10px;" onclick="document.getElementById('fileInput').click()">رفع / تصوير</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="editorCard" style="display:none;">
+      <label>المعاينة المباشرة</label>
+      <canvas id="canvas"></canvas>
+
+      <label style="margin-top:12px;">قص مخصص (Crop)</label>
+      <div class="crop-controls">
+        <div>أعلى: <span id="vTop">0</span>%<input type="range" id="cTop" min="0" max="45" value="0"></div>
+        <div>أسفل: <span id="vBottom">0</span>%<input type="range" id="cBottom" min="0" max="45" value="0"></div>
+        <div>يمين: <span id="vRight">0</span>%<input type="range" id="cRight" min="0" max="45" value="0"></div>
+        <div>يسار: <span id="vLeft">0</span>%<input type="range" id="cLeft" min="0" max="45" value="0"></div>
+      </div>
+
+      <label style="margin-top:12px;">فلاتر المعالجة (10 فلاتر)</label>
+      <div class="filters" id="filterList"></div>
+
+      <div class="grid-2" style="margin-top:12px;">
+        <button class="btn" onclick="saveToArchive()">حفظ بالأرشيف</button>
+        <button class="btn btn-secondary" onclick="printImage()">طباعة / PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="archive" class="panel">
+    <div class="card">
+      <label>بحث في الأرشيف المحلي</label>
+      <input type="text" id="searchInput" placeholder="ابحث بالاسم أو نوع المعاملة..." oninput="renderArchive()">
+      <button class="btn btn-danger" onclick="clearArchive()">مسح الأرشيف بالكامل</button>
+    </div>
+    <div id="archiveList"></div>
+  </div>
+</div>
+
+<div id="printArea"><img id="printImg" src=""></div>
+
+<script>
+const FILTERS = [
+  { id: 'none', name: '1. أصلي', css: 'none' },
+  { id: 'doc', name: '2. مستند واضح', css: 'contrast(160%) brightness(115%) grayscale(100%)' },
+  { id: 'bw', name: '3. أبيض وأسود', css: 'grayscale(100%) contrast(120%)' },
+  { id: 'vivid', name: '4. ألوان زاهية', css: 'saturate(150%) contrast(110%)' },
+  { id: 'bright', name: '5. تفتيح', css: 'brightness(125%) contrast(105%)' },
+  { id: 'sharp', name: '6. حدة عالية', css: 'contrast(140%) saturate(110%)' },
+  { id: 'warm', name: '7. دافئ', css: 'sepia(25%) brightness(105%) contrast(105%)' },
+  { id: 'cool', name: '8. بارد', css: 'hue-rotate(180deg) saturate(20%) brightness(105%)' },
+  { id: 'scan', name: '9. سكانر ملون', css: 'contrast(135%) brightness(112%) saturate(120%)' },
+  { id: 'soft', name: '10. ناعم للمعاملات', css: 'brightness(110%) contrast(95%) saturate(95%)' }
+];
+
+let currentImg = null;
+let activeFilter = 'none';
+
+const filterList = document.getElementById('filterList');
+FILTERS.forEach(f => {
+  const b = document.createElement('div');
+  b.className = 'filter-btn' + (f.id === 'none' ? ' active' : '');
+  b.textContent = f.name;
+  b.onclick = () => {
+    document.querySelectorAll('.filter-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    activeFilter = f.id;
+    draw();
+  };
+  filterList.appendChild(b);
+});
+
+['cTop','cBottom','cRight','cLeft'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => {
+    document.getElementById('v' + id.slice(1)).textContent = document.getElementById(id).value;
+    draw();
+  });
+});
+
+document.getElementById('fileInput').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      currentImg = img;
+      document.getElementById('editorCard').style.display = 'block';
+      draw();
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+function draw() {
+  if (!currentImg) return;
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const t = parseInt(document.getElementById('cTop').value) / 100;
+  const b = parseInt(document.getElementById('cBottom').value) / 100;
+  const r = parseInt(document.getElementById('cRight').value) / 100;
+  const l = parseInt(document.getElementById('cLeft').value) / 100;
+
+  const sx = currentImg.width * l;
+  const sy = currentImg.height * t;
+  const sw = Math.max(10, currentImg.width * (1 - l - r));
+  const sh = Math.max(10, currentImg.height * (1 - t - b));
+
+  canvas.width = sw;
+  canvas.height = sh;
+  const f = FILTERS.find(x => x.id === activeFilter);
+  ctx.filter = f ? f.css : 'none';
+  ctx.drawImage(currentImg, sx, sy, sw, sh, 0, 0, sw, sh);
+}
+
+function getArchive() {
+  try { return JSON.parse(localStorage.getItem('maktaba_ali_archive') || '[]'); }
+  catch { return []; }
+}
+
+function saveToArchive() {
+  if (!currentImg) return alert('اختر صورة أولاً');
+  const name = document.getElementById('customerName').value.trim() || 'معاملة بدون اسم';
+  const mode = document.getElementById('layoutMode').value;
+  const dataUrl = document.getElementById('canvas').toDataURL('image/jpeg', 0.7);
+  const items = getArchive();
+  items.unshift({ id: Date.now(), name, mode, date: new Date().toLocaleString('ar-IQ'), img: dataUrl });
+  localStorage.setItem('maktaba_ali_archive', JSON.stringify(items));
+  alert('تم الحفظ في الأرشيف المحلي بنجاح');
+}
+
+function renderArchive() {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const list = document.getElementById('archiveList');
+  const items = getArchive().filter(i => i.name.toLowerCase().includes(q) || i.mode.toLowerCase().includes(q));
+  if (!items.length) {
+    list.innerHTML = '<div class="empty">لا توجد معاملات محفوظة</div>';
+    return;
+  }
+  list.innerHTML = items.map(i => `
+    <div class="archive-item">
+      <img src="${i.img}">
+      <div class="archive-info">
+        <h4>${i.name}</h4>
+        <p>${i.mode} • ${i.date}</p>
+      </div>
+      <button class="btn btn-secondary" style="width:auto;padding:8px 12px;margin:0;" onclick="printSaved('${i.img}')">طباعة</button>
+    </div>
+  `).join('');
+}
+
+function clearArchive() {
+  if (confirm('هل أنت متأكد من مسح كل الأرشيف المحلي؟')) {
+    localStorage.removeItem('maktaba_ali_archive');
+    renderArchive();
+  }
+}
+
+function printImage() {
+  if (!currentImg) return;
+  printSaved(document.getElementById('canvas').toDataURL('image/jpeg', 0.9));
+}
+
+function printSaved(src) {
+  const img = document.getElementById('printImg');
+  img.src = src;
+  setTimeout(() => window.print(), 200);
+}
+
+function switchTab(id, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+  if (id === 'archive') renderArchive();
+}
+</script>
+</body>
+</html>
